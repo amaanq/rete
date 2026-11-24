@@ -57,5 +57,7 @@ def main [links: path, config: path, key: path, address: string, --plain-lan, --
 
    $babelConfig | str join | save --force /var/run/rete-babeld.conf
 
+   # A babeld killed uncleanly leaves both behind, and the next one exits on either.
+   rm --force /var/run/rete-babeld.pid /var/run/rete-babeld.sock
    exec babeld -c /var/run/rete-babeld.conf -I /var/run/rete-babeld.pid -S /var/db/rete-babeld-state
 }

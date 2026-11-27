@@ -6,6 +6,7 @@
 }:
 let
    inherit (lib)
+      escapeShellArgs
       filterAttrs
       getExe
       mapAttrs
@@ -95,8 +96,8 @@ in
                "/sbin"
             ];
 
-            serviceConfig = {
-               ProgramArguments = [
+            command = escapeShellArgs (
+               [
                   (getExe pkgs.nushell)
                   "--no-config-file"
                   "${./darwin-babeld.nu}"
@@ -109,7 +110,10 @@ in
                   "--plain-lan"
                   "--lan-key"
                   (toString cfg.lanKeyFile)
-               ];
+               ]
+            );
+
+            serviceConfig = {
                RunAtLoad = true;
                KeepAlive = true;
                ThrottleInterval = 10;
@@ -133,16 +137,17 @@ in
          launchd.daemons = mapAttrs' (
             _: link:
             nameValuePair "rete-wstunnel-${link.peer}" {
+               command = escapeShellArgs [
+                  (getExe pkgs.wstunnel)
+                  "client"
+                  "--http-upgrade-path-prefix"
+                  "rete"
+                  "-L"
+                  "udp://127.0.0.1:${toString link.localPort}:127.0.0.1:${toString link.port}?timeout_sec=0"
+                  cfg.hosts.${link.peer}.tcpUrl
+               ];
+
                serviceConfig = {
-                  ProgramArguments = [
-                     (getExe pkgs.wstunnel)
-                     "client"
-                     "--http-upgrade-path-prefix"
-                     "rete"
-                     "-L"
-                     "udp://127.0.0.1:${toString link.localPort}:127.0.0.1:${toString link.port}?timeout_sec=0"
-                     cfg.hosts.${link.peer}.tcpUrl
-                  ];
                   RunAtLoad = true;
                   KeepAlive = true;
                   ThrottleInterval = 10;
@@ -160,8 +165,8 @@ in
                "/sbin"
             ];
 
-            serviceConfig = {
-               ProgramArguments = [
+            command = escapeShellArgs (
+               [
                   (getExe pkgs.nushell)
                   "--no-config-file"
                   "${./discover.nu}"
@@ -172,7 +177,10 @@ in
                   "--utun"
                ]
                ++ optional cfg.discovery.send "--send"
-               ++ optional cfg.discovery.receive "--receive";
+               ++ optional cfg.discovery.receive "--receive"
+            );
+
+            serviceConfig = {
                RunAtLoad = true;
                KeepAlive = true;
                ThrottleInterval = 10;
